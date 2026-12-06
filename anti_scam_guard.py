@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Autonomous, evidence-first scam URL triage. Never visits leads or submits abuse reports."""
 import argparse
-import csv
 import datetime as dt
 import hashlib
 import json
@@ -16,8 +15,8 @@ DATA, REPORTS = BASE / "data", BASE / "reports"
 STATE = DATA / "state.json"
 FEEDS = {
     "openphish": "https://openphish.com/feed.txt",
-    "urlhaus": "https://urlhaus.abuse.ch/downloads/csv_recent/",
 }
+URLHAUS_API = "https://urlhaus-api.abuse.ch/v1/urls/recent/"
 UA = "AntiScamGuard/2.0 (defensive abuse triage)"
 SUSPICIOUS = (
     "verify-wallet", "connect-wallet", "seed-phrase", "airdrop",
@@ -163,7 +162,7 @@ def make_report(item, automatic=False):
         "evidence_level": "Public threat-feed match" if feed_confirmed else "Unverified lead",
         "reviewer_confirmation": "Check exact URL, evidence, and correct abuse recipient before external submission.",
     }
-    stem = f"cloudflare_draft_{safe}_{item['id']}"
+    stem = f"abuse_draft_{safe}_{item['id']}"
     (REPORTS / (stem + ".json")).write_text(json.dumps(payload, indent=2), encoding="utf-8")
     (REPORTS / (stem + ".md")).write_text(
         f"# Abuse report — DRAFT ONLY\\n\\n**Not submitted. This file is an evidence summary, not a finding by this project.**\\n\\n"
@@ -179,7 +178,7 @@ def make_report(item, automatic=False):
         "- Send the report to the provider that actually hosts or controls the content.\\n"
         "- Do not infer hosting responsibility from DNS or CDN use alone.\\n"
         "- Do not describe credentials, payments, malware execution, or victim losses unless separately evidenced.\\n\\n"
-        "Cloudflare abuse form (only if Cloudflare is the appropriate provider): https://abuse.cloudflare.com/\\n",
+        "Identify the actual content host or responsible platform before choosing a reporting channel.\\n",
         encoding="utf-8",
     )
     return str(REPORTS / (stem + ".md"))
@@ -187,31 +186,47 @@ def make_report(item, automatic=False):
 
 def scan():
     state, errors, found = load_state(), [], read_manual()
-    for source, url in FEEDS.items():
+    try:
+        response = requests.get(FEEDS["openphish"], timeout=25, headers={"User-Agent": UA})
+        response.raise_for_status()
+        found.extend((line.strip(), "openphish", "") for line in response.text.splitlines()
+                     if line.strip().startswith(("http://", "https://")))
+    except requests.RequestException as exc:
+        errors.append(f"openphish: {type(exc).__name__}: {exc}")
+
+    import os
+    auth_key = os.getenv("URLHAUS_AUTH_KEY", "").strip()
+    if auth_key:
         try:
-            response = requests.get(url, timeout=25, headers={"User-Agent": UA})
+            response = requests.get(
+                URLHAUS_API, timeout=25,
+                headers={"User-Agent": UA, "Auth-Key": auth_key},
+            )
             response.raise_for_status()
-            if source == "openphish":
-                found.extend((line.strip(), source, "") for line in response.text.splitlines()
-                             if line.strip().startswith(("http://", "https://")))
-            else:
-                for row in csv.reader(response.text.splitlines()):
-                    if len(row) >= 3 and row[2].startswith(("http://", "https://")) and not row[0].startswith("#"):
-                        found.append((row[2], source, ""))
-        except requests.RequestException as exc:
-            errors.append(f"{source}: {type(exc).__name__}: {exc}")
+            payload = response.json()
+            if payload.get("query_status") == "ok":
+                found.extend((entry.get("url", ""), "urlhaus", "")
+                             for entry in payload.get("urls", []) if entry.get("url"))
+            elif payload.get("query_status") != "no_results":
+                errors.append(f"urlhaus: API status {payload.get('query_status', 'unknown')}")
+        except (requests.RequestException, ValueError) as exc:
+            errors.append(f"urlhaus: {type(exc).__name__}: {exc}")
+    else:
+        errors.append("urlhaus: skipped; configure the URLHAUS_AUTH_KEY repository secret")
 
     before = len(state["seen"])
-    matched, drafts = 0, []
+    matched, by_domain = 0, {}
     for url, source, source_url in found:
         try:
             record(state, url, source, source_url=source_url)
             item = state["seen"][normalize(url)]
-            if source in FEEDS:
+            if source in ("openphish", "urlhaus"):
                 matched += 1
-                if item.get("status") != "draft_ready":
-                    drafts.append(make_report(item, automatic=True))
-                    item["status"] = "draft_ready"
+                item["status"] = "feed_confirmed"
+                by_domain.setdefault(item["domain"], []).append({
+                    "url": item["url"], "source": source, "id": item["id"],
+                    "reasons": item["reasons"],
+                })
         except (ValueError, TypeError):
             continue
 
@@ -219,27 +234,33 @@ def scan():
     state["last_errors"] = errors
     state["last_feed_records"] = len(found)
     state["last_feed_matches"] = matched
-    state["last_auto_drafts"] = len(drafts)
+    state["last_auto_drafts"] = 0
     save_state(state)
 
     REPORTS.mkdir(exist_ok=True)
+    digest = {
+        "created_at": state["last_scan"],
+        "notice": "Threat-feed intelligence digest; not an abuse complaint and not proof of current page behavior.",
+        "matched_urls": matched,
+        "domains": [{"domain": host, "matches": matches} for host, matches in sorted(by_domain.items())],
+    }
+    (REPORTS / "feed_match_digest.json").write_text(json.dumps(digest, indent=2), encoding="utf-8")
     summary = {
         "scanned_at": state["last_scan"],
         "source_records": len(found),
         "new_urls": len(state["seen"]) - before,
         "feed_matches": matched,
-        "new_report_drafts": len(drafts),
+        "matched_domains": len(by_domain),
+        "new_report_drafts": 0,
         "feed_errors": errors,
         "candidates": sorted(state["seen"].values(), key=lambda x: x["score"], reverse=True),
     }
     (REPORTS / "latest_scan.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"Processed {len(found)} records; {len(state['seen']) - before} new URLs.")
-    print(f"Exact threat-feed matches: {matched}; new report drafts: {len(drafts)}.")
-    for path in drafts:
-        print("Draft:", path)
+    print(f"Exact threat-feed matches: {matched} across {len(by_domain)} domains.")
+    print("No individual abuse reports were generated automatically.")
     for error in errors:
-        print("Source error:", error)
-
+        print("Source notice:", error)
 
 def review():
     state = load_state()
