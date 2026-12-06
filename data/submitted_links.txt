@@ -1,2 +1,7 @@
 # Links added with: python anti_scam_guard.py add <URL>
 # For TikTok links with a known destination, use --destination <URL>.
+
+# Submitted 2026-12-06; source context not yet independently verified.
+# Host: Cloudflare Pages (*.pages.dev). Path: /rc-x/ . Tracking parameters retained as supplied.
+# Triage: unverified/suspicious lead; do not treat hosting provider or tracking parameters as proof.
+https://willowpine.pages.dev/rc-x/?sub1=M201(RC-X-M-2)1206&clickid=6b15b96dc3c4e83386f50046&batch=M201(RC-X-M-2)1206&rtkcid=6b15b96dc3c4e83386f50046&rtkcmpid=6b13a86b8ce430d23f12160d&ttclid=E_C_P_CocB00NUY--MPMHf79a6HSjhpFJ67G4LlgvSU9GmGTpZZ0fMrdEqOeNVhKg4AG4hdOA8uuTcHmr824Y4_wPpUPddMgLhBJ22UIZYlI99sqXUiuhkGC_bZgoMJjrCnzMMF-HSJnNZlFUCNqUsiBSM3LUZTmN9gifNJf1_hegLhYcOkvQGOhdLr-sxEgR2Mi4w#offer
