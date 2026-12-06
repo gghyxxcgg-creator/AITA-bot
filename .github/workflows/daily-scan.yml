@@ -22,7 +22,9 @@ jobs:
           key: anti-scam-state-${{ github.run_id }}
           restore-keys: |
             anti-scam-state-
-      - name: Scan feeds and automatically prepare evidence-backed drafts
+      - name: Scan feeds and build an evidence digest
+        env:
+          URLHAUS_AUTH_KEY: ${{ secrets.URLHAUS_AUTH_KEY }}
         run: python anti_scam_guard.py scan
       - name: Publish scan results as an artifact
         uses: actions/upload-artifact@v4
@@ -30,8 +32,9 @@ jobs:
           name: anti-scam-scan-${{ github.run_number }}
           path: |
             reports/latest_scan.json
-            reports/cloudflare_draft_*.json
-            reports/cloudflare_draft_*.md
+            reports/feed_match_digest.json
+            reports/abuse_draft_*.json
+            reports/abuse_draft_*.md
             data/state.json
           if-no-files-found: warn
           retention-days: 90
