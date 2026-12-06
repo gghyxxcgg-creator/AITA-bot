@@ -1,0 +1,33 @@
+name: Daily anti-scam feed scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 14 * * *"
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Restore prior state
+        uses: actions/cache@v4
+        with:
+          path: data/state.json
+          key: anti-scam-state-${{ github.run_id }}
+          restore-keys: anti-scam-state-
+      - name: Scan public threat feeds
+        run: python anti_scam_guard.py scan
+      - name: Save scan results
+        uses: actions/upload-artifact@v4
+        with:
+          name: anti-scam-scan-${{ github.run_number }}
+          path: |
+            reports/latest_scan.json
+            data/state.json
+          if-no-files-found: warn
+          retention-days: 30
