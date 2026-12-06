@@ -149,7 +149,7 @@ def make_report(item, automatic=False):
     REPORTS.mkdir(exist_ok=True)
     host = item["domain"]
     safe = re.sub(r"[^a-zA-Z0-9.-]", "_", host)
-    feed_confirmed = item["source"] in FEEDS
+    feed_confirmed = item["source"] in ("openphish", "urlhaus")
     payload = {
         "created_at": now(),
         "reporting_status": "DRAFT ONLY — NOT SUBMITTED",
