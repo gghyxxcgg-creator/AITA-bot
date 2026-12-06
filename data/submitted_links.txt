@@ -1,0 +1,2 @@
+# Links added with: python anti_scam_guard.py add <URL>
+# For TikTok links with a known destination, use --destination <URL>.
