@@ -1,7 +1,13 @@
 # Links added with: python anti_scam_guard.py add <URL>
 # For TikTok links with a known destination, use --destination <URL>.
 
-# Submitted 2026-12-06; source context not yet independently verified.
+# Submitted 2026-12-06; user reports TikTok promotion as a fake Cash App Christmas quiz promising free money.
 # Host: Cloudflare Pages (*.pages.dev). Path: /rc-x/ . Tracking parameters retained as supplied.
-# Triage: unverified/suspicious lead; do not treat hosting provider or tracking parameters as proof.
+# Triage: HIGH-PRIORITY SUSPECTED CASH APP IMPERSONATION / FAKE HOLIDAY QUIZ / SURVEY-FUNNEL LEAD.
+# User description is contextual evidence, not independent verification of this exact page's contents.
+# Cash App says genuine giveaways are announced only via cash.app or its verified accounts, and warns against survey traps and requests for credentials/fees:
+# https://cash.app/learn/protect-your-money/how-to-spot-a-fake-giveaway-and-what-to-do-about-one
+# Related documented TikTok "Cash App quiz" survey-funnel pattern:
+# https://www.youtube.com/watch?v=vZXPjxu3O9M
+# Do not visit the URL or submit personal/payment information. Human review required before any abuse report.
 https://willowpine.pages.dev/rc-x/?sub1=M201(RC-X-M-2)1206&clickid=6b15b96dc3c4e83386f50046&batch=M201(RC-X-M-2)1206&rtkcid=6b15b96dc3c4e83386f50046&rtkcmpid=6b13a86b8ce430d23f12160d&ttclid=E_C_P_CocB00NUY--MPMHf79a6HSjhpFJ67G4LlgvSU9GmGTpZZ0fMrdEqOeNVhKg4AG4hdOA8uuTcHmr824Y4_wPpUPddMgLhBJ22UIZYlI99sqXUiuhkGC_bZgoMJjrCnzMMF-HSJnNZlFUCNqUsiBSM3LUZTmN9gifNJf1_hegLhYcOkvQGOhdLr-sxEgR2Mi4w#offer
