@@ -1,42 +1,51 @@
 # Anti-Scam Guard
 
-Evidence-first triage for suspicious links promoted on TikTok and URLs found in public threat feeds. It records leads, prioritizes them for review, and prepares Cloudflare abuse-report drafts.
+Autonomous, evidence-first triage for suspicious links and URLs found in public threat feeds. GitHub Actions scans automatically every six hours and can also be started manually.
 
-**Human approval is required. Nothing is automatically reported.** A score is a prioritization aid, not proof.
+## What runs automatically
 
-## Add a link you found
+- Fetches OpenPhish phishing indicators and URLhaus recent malware URLs.
+- Re-checks manually submitted URLs against those feeds.
+- Scores and deduplicates leads, then automatically creates report drafts for exact matches in a public threat feed.
+- Saves a JSON scan summary and report drafts as a GitHub Actions artifact.
+- Restores investigation state between scheduled runs using GitHub Actions cache.
+
+A threat-feed match is evidence for prioritization, not proof that every page on a domain is malicious. User-submitted links that are not independently corroborated remain unverified and are not automatically promoted to a report draft.
+
+## What is not automatic
+
+- This project does not open suspicious websites, follow redirects, scrape TikTok, log in, bypass CAPTCHAs, or execute downloads.
+- It does not submit abuse complaints or make public accusations. The Cloudflare abuse form is a public web form, not a supported reporting API in this project. External reports remain a human action until a provider offers a supported, authenticated reporting interface and the evidence meets its requirements.
+- It does not claim Cloudflare hosts a website just because the site uses Cloudflare DNS, CDN, or Pages.
+
+## Add a lead
 
 ```powershell
 python anti_scam_guard.py add "https://www.tiktok.com/@creator/video/1234567890" --note "Promotes a suspicious giveaway"
 ```
 
-If you already know the destination website, include it too:
+If you already have the destination:
 
 ```powershell
 python anti_scam_guard.py add "https://www.tiktok.com/@creator/video/1234567890" --destination "https://example.com" --note "Claims a free cash reward"
 ```
 
-You can also add a suspicious destination directly. This command records the lead locally; it does **not** open the URL. In this chat, you can also send me the TikTok or website link and I can help investigate it and add the relevant evidence to the project queue.
+The next scheduled scan checks the destination against public threat feeds. Adding a URL never opens it.
 
-## Windows setup
+## Run locally
 
 ```powershell
 py -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python anti_scam_guard.py scan
 python anti_scam_guard.py status
-python anti_scam_guard.py review
 ```
 
-In review, `a` creates a report draft, `s` skips, and `q` exits. Drafts are saved in `reports/`; inspect the evidence and submit manually at https://abuse.cloudflare.com/.
+The interactive `review` command remains available for leads that are not feed-confirmed. Automated scans do not wait for it.
 
-## Sources and limits
+## Results
 
-- OpenPhish public phishing feed and URLhaus recent malware URL feed.
-- TikTok links and other leads supplied manually by you.
-- The scanner does not open suspicious websites, scrape TikTok pages, log in, bypass CAPTCHAs, or submit abuse reports.
-- A TikTok promotion is not proof of a scam. Verify the destination and evidence independently.
-- Cloudflare DNS/CDN usage does not prove Cloudflare hosts a site, and reports do not guarantee takedown.
+Open the repository's **Actions** tab, select the latest **Autonomous anti-scam scan** run, and download its artifact. It contains the scan summary, state snapshot, and automatically generated drafts.
 
-Never enter credentials, connect a wallet, download files, or make payments while checking a suspicious page. Never commit secrets or private evidence to this public repository.
+Never enter credentials, connect a wallet, download files, or make payments while checking a suspicious page. Never commit secrets or private victim information to this repository.
